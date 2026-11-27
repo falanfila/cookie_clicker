@@ -1,110 +1,107 @@
-// ------- VARIABLES -------
-var x = 0; 
-var y = 0; 
-var z = "Baker Apprentice";
-let formatX = x.toLocaleString('en-US');
-let cost1 = 100;
-let sound = document.getElementById("clickSound");
+// --- VARIABLES ---
+let x = 0;
+let cps = 0;
+let rank = "Baker Apprentice";
+let sound = true;
 
-// Giriş yapan kullanıcının ID'si, adı ve misafir durumu
+let clickSound = document.getElementById("clickSound");
+
+// Giriş yapmış kullanıcının ID'si, adı ve misafir durumu
 let userId = null;
 let playerName = "Anonymous Baker";
 let isGuest = false;
 
-// ----- UPSTASH TOKEN AND URL -------
-const REDIS_URL = "https://pleased-stinkbug-52622.upstash.io";
-const REDIS_TOKEN = "Ac2OAAIncDI0ZGVkODYxN2RkOGI0NmUyYTY0MGJlNGZlNjc0ZGUwN3AyNTI2MjI";
+// --- UPSTASH TOKEN AND URL ---
+const REDIS_URL = "https://upstash.io";
+const REDIS_TOKEN = "AcsXAAIncDIyN2MzZTYyNDEwMzE0MDg4YmMyYjIwNDBjZWE1MjdiMXAyNTIwMjM";
 
-// ---- SUPABASE CONFIG ----
-const SUPABASE_URL = "https://zceiodqcfxfnxjsldbep.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_3Ki5-y5uL8pY0s--_FE43A_ifD5J8Pl";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// --- FIREBASE CONFIG ---
+const firebaseConfig = {
+    apiKey: "AIzaSyAJ6NQsE2Acb9sA5QNL-5EhQ0-Cy5Z5L_M",
+    authDomain: "://firebaseapp.com",
+    projectId: "cookie-123",
+    storageBucket: "cookie-123.firebasestorage.app",
+    messagingSenderId: "862197405994",
+    appId: "1:862197405994:web:cccf9e57e4279ef4972653"
+};
 
-// ---- AUTH BUTONLARI (REGISTER, LOGIN, GUEST, LOGOUT) ----
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
 
-// REGISTER (YENİ HESAP)
+// --- AUTH BUTONLARI (REGISTER, LOGIN, GUEST, LOGOUT) ---
+
+// 1. REGISTER (YENİ KAYIT)
 document.getElementById("btnRegister").onclick = async () => {
-    const username = document.getElementById("authUsername").value.trim();
-    const errorEl = document.getElementById("authError");
+    const username = document.getElementById("txtUsername").value.trim();
+    const errorEl = document.getElementById("errorText");
 
-    if(!username) return errorEl.innerText = "Please enter a username!";
+    if (!username) return errorEl.innerText = "Please enter a username!";
     errorEl.innerText = "Checking username...";
 
     try {
-        let { data } = await supabaseClient
-            .from('cookie_saves')
-            .select('*')
-            .eq('player_name', username)
-            .maybeSingle();
+        const docRef = db.collection("cookie_saves").doc(username);
+        const docSnap = await docRef.get();
 
-        if (data) return errorEl.innerText = "Username already taken! Try Login.";
+        if (docSnap.exists) return errorEl.innerText = "Username already taken! Try Login.";
 
-        const { data: newPlayer, error: insertError } = await supabaseClient
-            .from('cookie_saves')
-            .insert([{ player_name: username, cookies: 0, cps: 0 }])
-            .select()
-            .single();
-
-        if (insertError) throw insertError;
+        await docRef.set({
+            player_name: username,
+            cookies: 0,
+            cps: 0
+        });
 
         isGuest = false;
-        userId = newPlayer.id;
-        playerName = newPlayer.player_name;
+        userId = username;
+        playerName = username;
         x = 0;
-        y = 0;
+        cps = 0;
 
         localStorage.setItem("cookie_username", playerName);
-        localStorage.removeItem("is_guest"); // Misafir modunu temizle
+        localStorage.removeItem("guest_cookie");
         document.getElementById("authContainer").style.display = "none";
         initGame();
-
     } catch (err) {
         console.error("Register error:", err);
         errorEl.innerText = "Could not create account!";
     }
 };
 
-// LOGIN (MEVCUT HESAP)
+// 2. LOGIN (HESABA GİRİŞ)
 document.getElementById("btnLogin").onclick = async () => {
-    const username = document.getElementById("authUsername").value.trim();
-    const errorEl = document.getElementById("authError");
+    const username = document.getElementById("txtUsername").value.trim();
+    const errorEl = document.getElementById("errorText");
 
-    if(!username) return errorEl.innerText = "Please enter a username!";
+    if (!username) return errorEl.innerText = "Please enter a username!";
     errorEl.innerText = "Loading...";
 
     try {
-        let { data, error } = await supabaseClient
-            .from('cookie_saves')
-            .select('*')
-            .eq('player_name', username)
-            .maybeSingle();
+        const docSnap = await db.collection("cookie_saves").doc(username).get();
 
-        if (error) throw error;
-        if (!data) return errorEl.innerText = "User not found! Please Register first.";
+        if (!docSnap.exists) return errorEl.innerText = "User not found! Please Register first.";
 
+        const data = docSnap.data();
         isGuest = false;
-        userId = data.id;
+        userId = data.player_name;
         playerName = data.player_name;
         x = data.cookies || 0;
-        y = data.cps || 0;
+        cps = data.cps || 0;
 
         localStorage.setItem("cookie_username", playerName);
-        localStorage.removeItem("is_guest"); // Misafir modunu temizle
+        localStorage.removeItem("guest_cookie");
         document.getElementById("authContainer").style.display = "none";
         initGame();
-
     } catch (err) {
         console.error("Login error:", err);
         errorEl.innerText = "Could not connect to database!";
     }
 };
 
-// GUEST (MİSAFİR GİRİŞİ - localStorage İLE KAYIT)
+// 3. GUEST (MİSAFİR GİRİŞİ - LocalStorage İLE KAYIT)
 document.getElementById("btnGuest").onclick = () => {
     isGuest = true;
-    userId = null;
+    userId = "guest_" + Date.now();
 
-    // Daha önceden tanımlanmış misafir adı varsa onu kullan, yoksa yenisini oluştur
+    // Daha önceden kaydedilmiş misafir adı varsa onu kullan, yoksa yenisini oluştur
     let savedGuestName = localStorage.getItem("guest_player_name");
     if (!savedGuestName) {
         savedGuestName = "Anonymous Baker";
@@ -112,107 +109,113 @@ document.getElementById("btnGuest").onclick = () => {
     }
     playerName = savedGuestName;
 
-    // LocalStorage üzerindeki misafir kurabiyelerini yükle
-    x = parseInt(localStorage.getItem("guest_cookies")) || 0;
-    y = parseInt(localStorage.getItem("guest_cps")) || 0;
+    // LocalStorage üzerindeki önceki misafir kayıtlarını yükle
+    const savedGuest = localStorage.getItem("guest_cookie");
+    if (savedGuest) {
+        const parsed = JSON.parse(savedGuest);
+        x = parsed.x || 0;
+        cps = parsed.cps || 0;
+    } else {
+        x = 0;
+        cps = 0;
+    }
 
-    localStorage.setItem("is_guest", "true");
     localStorage.removeItem("cookie_username"); // Kayıtlı kullanıcı oturumunu temizle
-
     document.getElementById("authContainer").style.display = "none";
     initGame();
 };
 
-// LOGOUT (ÇIKIŞ YAPMA)
+// 4. LOGOUT (ÇIKIŞ YAPMA)
 document.getElementById("btnLogout").onclick = async () => {
-    if(confirm("Are you sure you want to logout?")) {
-        if(gameInterval) clearInterval(gameInterval);
-        
-        // Giriş durumlarını temizle
-        localStorage.removeItem("cookie_username");
-        localStorage.removeItem("is_guest");
-        
-        isGuest = false;
-        userId = null;
-        playerName = "Anonymous Baker";
-        
-        const authContainer = document.getElementById("authContainer");
-        if (authContainer) {
-            authContainer.style.display = "flex";
-        }
+    if (!confirm("Are you sure you want to logout?")) return;
+
+    if (gameInterval) clearInterval(gameInterval);
+
+    // Sadece kayıtlı kullanıcı oturumunu temizle
+    localStorage.removeItem("cookie_username");
+    localStorage.removeItem("guest_cookie");
+
+    isGuest = false;
+    userId = null;
+    playerName = "Anonymous Baker";
+    x = 0;
+    cps = 0;
+
+    const authContainer = document.getElementById("authContainer");
+    if (authContainer) {
+        authContainer.style.display = "flex";
     }
 };
 
-// ---- OYUN BAŞLANGIÇ VE UI FONKSİYONLARI ----
+// --- OYUN BAŞLANGICI VE DÖNGÜSÜ ---
 
-let gameInterval = null; 
+let gameInterval = null;
 
 async function initGame() {
-    if(gameInterval) clearInterval(gameInterval);
+    if (gameInterval) clearInterval(gameInterval);
 
     if (!isGuest) {
-        await loadGameFromSupabase();
+        await loadGameFromCloud();
     }
-    
+
     updateUI();
-    
+
     // Her saniye çalışan ana döngü
     gameInterval = setInterval(() => {
-        x += y;
+        x += cps;
         updateUI();
-        rutbeKontrol();
+        rankControl1();
         saveGame();
+        saveGameToCloud();
     }, 1000);
 }
 
 function updateUI() {
-    formatX = x.toLocaleString('en-US');
-    document.getElementById("demo").innerHTML = formatX;
-    document.getElementById("cps").innerHTML = y;
-    if(document.getElementById("degree")) document.getElementById("degree").innerHTML = z;
+    // Format: x.toLocaleString('en-US')
+    document.getElementById("demo").innerHTML = x;
+    document.getElementById("cpsDisplay").innerHTML = cps;
+    document.getElementById("rankDisplay").innerHTML = rank;
+    if (document.getElementById("degisken")) document.getElementById("degisken").innerHTML = x;
 }
 
-// ---- VERİ KAYDETME (SUPABASE VEYA LOCALSTORAGE) ----
+// --- VERİ KAYDETME (FIREBASE VEYA LOCALSTORAGE) ---
 
 function saveGame() {
     if (isGuest) {
-        // Misafir verilerini localStorage'a kaydet
-        localStorage.setItem("guest_cookies", parseInt(x));
-        localStorage.setItem("guest_cps", parseInt(y));
+        // Misafir verisini LocalStorage'a kaydet
+        const guestData = { x: x, cps: cps };
+        localStorage.setItem("guest_cookie", JSON.stringify(guestData));
     } else {
-        // Kayıtlı kullanıcı verilerini Supabase ve Redis'e kaydet
-        saveGameToSupabase();
-        saveScoreGlobal();
+        // Kayıtlı kullanıcı verisini Cloud'a kaydet
+        saveGameToCloud();
+        saveScoreToGlobal(playerName);
     }
 }
 
-async function saveGameToSupabase() {
-    if (isGuest || !userId || userId.length !== 36) return; 
+async function saveGameToCloud() {
+    if (isGuest || !userId || userId.length >= 36) return;
 
-    const { error } = await supabaseClient
-        .from('cookie_saves')
-        .upsert({ 
-            id: userId, 
+    try {
+        await db.collection("cookie_saves").doc(playerName).set({
             player_name: playerName,
-            cookies: parseInt(x), 
-            cps: y 
-        });
-
-    if (error) console.error("Save error:", error);
+            cookies: x,
+            cps: cps
+        }, { merge: true });
+    } catch (err) {
+        console.error("Save error:", err);
+    }
 }
 
-async function loadGameFromSupabase() {
-    if (isGuest || !userId || userId.length !== 36) return; 
-    try {
-        const { data } = await supabaseClient
-            .from('cookie_saves')
-            .select('*')
-            .eq('id', userId)
-            .single();
+async function loadGameFromCloud() {
+    if (isGuest || !userId || userId.length >= 36) return;
 
-        if (data) {
+    try {
+        const docSnap = await db.collection("cookie_saves").doc(playerName).get();
+
+        if (docSnap.exists) {
+            const data = docSnap.data();
             x = data.cookies || 0;
-            y = data.cps || 0;
+            cps = data.cps || 0;
             console.log("Data loaded from cloud!");
         }
     } catch (err) {
@@ -220,12 +223,12 @@ async function loadGameFromSupabase() {
     }
 }
 
-// ---- MAĞAZA (SHOP) FONKSİYONLARI ----
+// --- MAĞAZA (SHOP) FONKSİYONLARI ---
 
 function buyItem(cost, cpsIncrease) {
     if (x >= cost) {
         x -= cost;
-        y += cpsIncrease;
+        cps += cpsIncrease;
         updateUI();
         saveGame();
     } else {
@@ -233,59 +236,61 @@ function buyItem(cost, cpsIncrease) {
     }
 }
 
-function buy1()      { buyItem(cost1, 10); }
-function buy100()    { buyItem(1000, 200); }
-function buy400()    { buyItem(10000, 600); }
-function buy800()    { buyItem(100000, 1000); }
-function buy16000()  { buyItem(600000, 20000); }
-function buy32000()  { buyItem(1000000, 45000); }
-function buy64000()  { buyItem(10000000, 75000); }
-function buy128000() { buyItem(100000000, 150000); }
+function buy1() { buyItem(100, 1); }
+function buy10() { buyItem(1000, 10); }
+function buy100() { buyItem(10000, 100); }
+function buy1000() { buyItem(100000, 1000); }
+function buy10000() { buyItem(1000000, 10000); }
+function buy100000() { buyItem(10000000, 100000); }
 
-function rutbeKontrol() {
-    if (x >= 0 && x < 150000) z = "Baker Apprentice";
-    else if (x >= 150000 && x < 800000) z = "Baker";
-    else if (x >= 800000 && x < 2000000) z = "Cookie Fabricator";
-    else if (x >= 2000000 && x < 5000000) z = "Master Chef";
-    else if (x >= 5000000 && x < 10000000) z = "Cookie Rich";
-    else if (x >= 10000000 && x < 25000000) z = "Cookie Emperor";
-    else if (x >= 25000000 && x < 100000000) z = "Cookieworld Ruler";
-    else if (x >= 100000000) z = "Cookie God";
+function rankControl1() {
+    if (x >= 0 && x < 10000) rank = "Baker Apprentice";
+    else if (x >= 10000 && x < 100000) rank = "Baker";
+    else if (x >= 100000 && x < 1000000) rank = "Cookie Fabricator";
+    else if (x >= 1000000 && x < 10000000) rank = "Master Chef";
+    else if (x >= 10000000 && x < 100000000) rank = "Cookie King";
+    else if (x >= 100000000 && x < 1000000000) rank = "Cookie Emperor";
+    else if (x >= 1000000000) rank = "Cookieworld Ruler";
+
+    if (x >= 100000000000) rank = "Cookie God";
 }
 
-// ---- REDIS UPSTASH SKOR TABLOSU (MİSAFİR ENGELİ EKLENDİ) ----
+// --- REDIS UPSTASH SKOR TABLOSU (MİSAFİR ENGELİ EKLENDİ) ---
 
-async function saveScoreGlobal(nameToRemove = null) {
-    // Misafir hesabıysa liderlik tablosuna kesinlikle erişim sağlama
+async function saveScoreToGlobal(nameToRemove = null) {
+    // 1. MİSAFİR KONTROLÜ: Misafirler liderlik tablosuna erişemez
     if (isGuest) {
         alert("Guests cannot participate in the global leaderboard! Please create an account.");
         return;
     }
 
-    if (!playerName || !userId || userId.length !== 36) return;
+    if (!playerName || !userId || userId.length >= 36) return;
     const score = parseInt(x);
-    const url = REDIS_URL;
-    const token = REDIS_TOKEN;
+    if (isNaN(score)) return;
 
     try {
-        const getRes = await fetch(`${url}/get/leaderboard`, {
-            headers: { Authorization: `Bearer ${token}` }
+        // Önce mevcut listeyi çek
+        const getRes = await fetch(`${REDIS_URL}/get/leaderboard`, {
+            headers: { Authorization: `Bearer ${REDIS_TOKEN}` }
         });
-        const getResult = await getRes.json();
-        let data = getResult.result ? JSON.parse(getResult.result) : [];
+        const getData = await getRes.json();
+        let data = getData.result ? JSON.parse(getData.result) : [];
 
+        // İsim değiştirildiyse eski ismi listeden sil
         if (nameToRemove) {
             data = data.filter(item => item.name !== nameToRemove);
         }
-        
+
+        // Mevcut oyuncuyu güncelle veya ekle
         data = data.filter(item => item.name !== playerName);
         data.push({ name: playerName, score: score });
         data.sort((a, b) => b.score - a.score);
-        data = data.slice(0, 10);
+        data = data.slice(0, 100);
 
-        await fetch(`${url}/set/leaderboard`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
+        // Güncellenmiş listeyi kaydet
+        await fetch(`${REDIS_URL}/set/leaderboard`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${REDIS_TOKEN}` },
             body: JSON.stringify(data)
         });
     } catch (err) {
@@ -293,95 +298,86 @@ async function saveScoreGlobal(nameToRemove = null) {
     }
 }
 
-// ---- OYUN İÇİ AKSİYONLAR VE BUTONLAR ----
+// --- OYUN İÇİ AKSİYONLAR VE BUTONLAR ---
 
-function d() { 
-    x += 1;
+function c() {
+    x++;
     if (sound) sound.play();
     updateUI();
-    rutbeKontrol();
-    if (x % 10 === 0) {
-        saveGame();
-    }
+    rankControl1();
+    saveGame();
 }
 
-document.getElementById("randBtn").onclick = function () { 
-    var randomIncrease = Math.floor(Math.random() * 101) + (-50);
+document.getElementById("goldenBtn").onclick = function () {
+    var randomIncrease = Math.floor(Math.random() * 100) + 1;
     x += randomIncrease;
     if (sound) sound.play();
     updateUI();
-    rutbeKontrol();
     saveGame();
 };
 
-function p() { 
-    if(confirm("Do you want to reset everything?")) {
+function r() {
+    if (confirm("Do you want to reset everything?")) {
         x = 0;
-        y = 0;
+        cps = 0;
         updateUI();
-        rutbeKontrol();
+        rankControl1();
         saveGame();
     }
 }
 
-function u() { 
-    alert("The chocolate cookie gives you 1. The fortune cookie gives you between -50 and 50 random. Good luck!");
+function f() {
+    alert("The chocolate cookie gives you 1. The fortune cookie gives between -50 and 50 random. Good luck!");
 }
 
-function temayiDegistir() { 
+function tummyGoster() {
     const body = document.body;
-    const buton = document.getElementById("temaButon");
+    const button = document.getElementById("temaButon");
     body.classList.toggle("dark-mode");
     if (body.classList.contains("dark-mode")) {
-        buton.innerHTML = "☀️ Light Mode";
+    button.innerHTML = "☀️ Light Mode";
     } else {
-        buton.innerHTML = "🌙 Dark Mode";
+    button.innerHTML = "🌙 Dark Mode";
     }
-}
-
-window.onbeforeunload = function() {
+    }
+    window.onbeforeunload = function () {
     saveGame();
-};
-
-// ---- OTOMATİK OTURUM KONTROLÜ (SAYFA YENİLENİNCE ÇIKIŞ YAPMAZ) ----
-
-async function checkActiveSession() {
-    const savedUsername = localStorage.getItem("cookie_username");
-    const savedGuest = localStorage.getItem("is_guest");
-
+    };
+    // --- OTOMATİK OTURUM KONTROLÜ (SAYFA YENİLENİNCE ÇIKIŞ YAPMAZ) ---
+    async function checkActiveSession() {
+    const savedUser = localStorage.getItem("cookie_username");
+    const savedGuest = localStorage.getItem("guest_cookie");
     // 1. Kayıtlı kullanıcı oturumu varsa
-    if (savedUsername) {
-        let { data } = await supabaseClient
-            .from('cookie_saves')
-            .select('*')
-            .eq('player_name', savedUsername)
-            .maybeSingle();
-
-        if (data) {
-            isGuest = false;
-            userId = data.id;
-            playerName = data.player_name;
-            
-            document.getElementById("authContainer").style.display = "none";
-            initGame();
-            return;
-        }
-    } 
-    // 2. Misafir oturumu varsa (Sayfa yenilense bile misafir kalır)
-    else if (savedGuest === "true") {
-        isGuest = true;
-        userId = null;
-        playerName = localStorage.getItem("guest_player_name") || "Guest_Player";
-        x = parseInt(localStorage.getItem("guest_cookies")) || 0;
-        y = parseInt(localStorage.getItem("guest_cps")) || 0;
-
-        document.getElementById("authContainer").style.display = "none";
-        initGame();
-        return;
+    if (savedUser) {
+    try {
+    const docSnap = await db.collection("cookie_saves").doc(savedUser).get();
+    if (docSnap.exists) {
+    const data = docSnap.data();
+    isGuest = false;
+    userId = data.player_name;
+    playerName = data.player_name;
+    x = data.cookies || 0;
+    cps = data.cps || 0;
+    document.getElementById("authContainer").style.display = "none";
+    initGame();
+    return;
     }
-    
-    // Aktif oturum yoksa paneli aç
+    } catch (err) {
+    console.error("Auto login error:", err);
+    }
+    }
+    // 2. Misafir oturumu varsa (Sayfa yenilense bile misafir kalır)
+    if (savedGuest) {
+    isGuest = true;
+    userId = "guest_session";
+    playerName = localStorage.getItem("guest_player_name") || "Guest_Player";
+    x = parseInt(localStorage.getItem("guest_cookie")) || 0;
+    cps = parseInt(localStorage.getItem("guest_cps")) || 0;
+    document.getElementById("authContainer").style.display = "none";
+    initGame();
+    return;
+    }
+    // Hiçbiri yoksa giriş ekranını göster
     document.getElementById("authContainer").style.display = "flex";
 }
-
 checkActiveSession();
