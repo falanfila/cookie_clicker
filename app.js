@@ -96,6 +96,14 @@ document.getElementById("btnLogin").onclick = async () => {
     }
 };
 
+function giveMeCookies(amount) {
+    amount += x
+}
+
+function stillHungry(amount) {
+    amount += cps
+}
+
 // 3. GUEST (MİSAFİR GİRİŞİ - LocalStorage İLE KAYIT)
 document.getElementById("btnGuest").onclick = () => {
     isGuest = true;
