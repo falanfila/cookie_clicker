@@ -31,6 +31,14 @@ let gameInterval = null;
 // --- DOM HAZIR OLUNCA BAŞLAT ---
 document.addEventListener("DOMContentLoaded", function () {
 
+    function stillHungry(amount) {
+        cps += amount
+        setInterval (
+        console.error("Cheated cookies taste awful.")
+        console.warn("Cheated cookies taste awful.")
+        )
+    }
+
     clickSound = document.getElementById("clickSound");
 
     // --- REGISTER ---
