@@ -4,7 +4,7 @@ h1 {
 
 /* Özelleştirilmiş Header Arka Planı (Koyu Modern Gri/Siyah) */
 .bg-custom {
-  background-color: #11141a !important;
+  background-color: #11141a stretch !important;
   padding: 15px 0;
   transition: all 0.3s ease;
 }
