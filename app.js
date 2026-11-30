@@ -316,7 +316,7 @@ function c() {
     saveGame();
 }
 
-document.getElementById("goldenBtn").onclick = function () {
+document.getElementById("randBtn").onclick = function () {
     var randomIncrease = Math.floor(Math.random() * 100) + 1;
     x += randomIncrease;
     if (sound) sound.play();
