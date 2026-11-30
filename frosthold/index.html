@@ -41,7 +41,8 @@
     .card-num{font-family:'Cinzel',serif;font-size:11px;color:var(--dim);}
     .card-stars{color:var(--gold);font-size:12px;letter-spacing:1px;}
     .card-name{font-family:'Cinzel',serif;font-size:15px;font-weight:600;margin-bottom:3px;}
-    .card-sub{font-size:11px;color:var(--dim);font-style:italic;margin-bottom:8px;}
+    .card-sub{font-size:11px;color:var(--dim);font-style:italic;margin-bottom:5px;}
+    .card-best{font-size:11px;color:var(--danger);font-weight:700;font-family:'Cinzel',serif;margin-bottom:7px;min-height:14px;}
     .card-mini{width:100%;height:60px;border-radius:4px;margin-bottom:10px;}
     .card-btn{
       width:100%;padding:7px;font-family:'Cinzel',serif;font-size:12px;font-weight:600;
@@ -133,13 +134,18 @@
     .overlay{position:fixed;inset:0;background:rgba(10,7,4,.75);display:none;align-items:center;justify-content:center;z-index:50;}
     .obox{
       background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;
-      padding:34px 44px;text-align:center;max-width:400px;box-shadow:0 16px 36px rgba(0,0,0,0.5);
+      padding:34px 44px;text-align:center;max-width:420px;box-shadow:0 16px 36px rgba(0,0,0,0.5);
     }
     .obox h2{font-family:'Cinzel',serif;font-size:24px;margin-bottom:8px;letter-spacing:1px;}
-    .obox p{color:var(--dim);margin:4px 0 16px;font-size:14px;}
-    .obox .big{font-family:'Cinzel',serif;font-size:34px;font-weight:700;margin-bottom:16px;}
+    .obox p{color:var(--dim);margin:4px 0 6px;font-size:14px;}
+    .obox .big{font-family:'Cinzel',serif;font-size:34px;font-weight:700;margin:10px 0 6px;}
     .obox .big.green{color:var(--success);}
     .obox .big.red{color:var(--danger);}
+    .result-row{display:flex;justify-content:space-between;font-size:13px;margin:4px 0;padding:5px 8px;background:#dccf9f;border-radius:4px;}
+    .result-row .rlabel{color:var(--dim);font-family:'Cinzel',serif;font-size:11px;}
+    .result-row .rval{font-weight:700;font-family:'Cinzel',serif;}
+    .rval.new-record{color:var(--success);}
+    .result-box{margin:12px 0 18px;border:1px solid var(--panel-edge);border-radius:5px;overflow:hidden;}
     .obtnrow{display:flex;gap:8px;flex-direction:column;}
 
     ::-webkit-scrollbar{width:5px;}
@@ -213,23 +219,27 @@
   </div>
 </div>
 
-<!-- OVERLAYS -->
+<!-- LEVEL COMPLETE OVERLAY -->
 <div class="overlay" id="levelCompleteOverlay">
   <div class="obox">
     <h2 style="color:var(--success)">Frosthold Holds!</h2>
     <p id="lcMsg"></p>
     <div class="big green" id="lcScore">0</div>
+    <div class="result-box" id="lcResultBox"></div>
     <div class="obtnrow">
       <button class="wide" id="lcNextBtn">→ Next Level</button>
       <button class="wide ghost" id="lcMapBtn">⛺ Back to Map</button>
     </div>
   </div>
 </div>
+
+<!-- GAME OVER OVERLAY -->
 <div class="overlay" id="gameOverOverlay">
   <div class="obox">
     <h2 style="color:var(--danger)">Frosthold Has Fallen</h2>
     <p id="goMsg"></p>
     <div class="big red" id="goScore">0</div>
+    <div class="result-box" id="goResultBox"></div>
     <div class="obtnrow">
       <button class="wide" id="goRetryBtn">↺ Retry</button>
       <button class="wide ghost" id="goMapBtn">⛺ Back to Map</button>
@@ -276,11 +286,51 @@
     };
 
 // ══════════════════════════════════════════
-// UNLOCK / STORAGE
+// STORAGE — unlock + best records
 // ══════════════════════════════════════════
     const STORE_KEY='frosthold_v2_unlocked';
-    function getUnlocked(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||[1];}catch{return[1];}}
-    function unlockLevel(id){const u=getUnlocked();if(!u.includes(id)){u.push(id);localStorage.setItem(STORE_KEY,JSON.stringify(u));}}
+    const BEST_KEY='frosthold_v2_best';
+
+    function loadJSON(k,fb){
+      try{const v=JSON.parse(localStorage.getItem(k));return v??fb;}catch{return fb;}
+    }
+    function saveJSON(k,v){
+      try{localStorage.setItem(k,JSON.stringify(v));}catch(e){console.warn('localStorage error',e);}
+    }
+
+    // Unlocked levels
+    function getUnlocked(){
+      const u=loadJSON(STORE_KEY,[1]);
+      return Array.isArray(u)&&u.length?u:[1];
+    }
+    function unlockLevel(id){
+      const u=getUnlocked();
+      if(!u.includes(id)){u.push(id);saveJSON(STORE_KEY,u);}
+    }
+
+    // Best records: { [levelId]: { bestLives, bestScore, clears } }
+    function getBestAll(){return loadJSON(BEST_KEY,{});}
+
+    function getBest(levelId){
+      const all=getBestAll();
+      return all[levelId]||null;
+    }
+
+    // Returns {prevBestLives, prevBestScore, isNewLivesRecord, isNewScoreRecord, record}
+    function saveResult(levelId,lives,score){
+      const all=getBestAll();
+      const old=all[levelId]||{bestLives:0,bestScore:0,clears:0};
+      const isNewLivesRecord = lives > old.bestLives;
+      const isNewScoreRecord = score > old.bestScore;
+      const rec={
+        bestLives: Math.max(old.bestLives, lives),
+        bestScore: Math.max(old.bestScore, score),
+        clears: (old.clears||0)+1
+      };
+      all[levelId]=rec;
+      saveJSON(BEST_KEY,all);
+      return{prevBestLives:old.bestLives, prevBestScore:old.bestScore, isNewLivesRecord, isNewScoreRecord, record:rec};
+    }
 
 // ══════════════════════════════════════════
 // DOM REFS
@@ -302,7 +352,7 @@
     }
 
 // ══════════════════════════════════════════
-// PATH / WAYPOINTS (depend on CELL)
+// PATH / WAYPOINTS
 // ══════════════════════════════════════════
     let WAYPOINTS=[], BLOCKED=new Set(), SEG_LEN=[];
 
@@ -354,7 +404,7 @@
 // GAME STATE
 // ══════════════════════════════════════════
     let currentLevel=null;
-    let S=null; // game state object
+    let S=null;
     let hoverCell=null;
 
     function freshState(){
@@ -364,7 +414,8 @@
         enemies:[],projectiles:[],particles:[],
         buildType:null,selectedTower:null,
         spawnQueue:[],spawnTimer:0,waveActive:false,
-        paused:false,speed:1,over:false,complete:false,elapsed:0
+        paused:false,speed:1,over:false,complete:false,elapsed:0,
+        result:null
       };
     }
 
@@ -373,7 +424,7 @@
 // ══════════════════════════════════════════
     function buildWaveList(waveNum){
       const diff=currentLevel.difficulty;
-      const cm=1+(currentLevel.id-1)*0.35; // count multiplier per level
+      const cm=1+(currentLevel.id-1)*0.35;
       const list=[];
       function add(t,n){for(let i=0;i<Math.round(n);i++)list.push(t);}
 
@@ -494,6 +545,8 @@
           S.complete=true;
           const next=LEVELS.find(l=>l.id===currentLevel.id+1);
           if(next)unlockLevel(next.id);
+          // Save result on level complete
+          S.result=saveResult(currentLevel.id,S.lives,S.score);
           showLevelComplete();
         }
         updateHud();
@@ -503,7 +556,7 @@
       for(const e of S.enemies){
         if(e.dead)continue;
         const wp=WAYPOINTS[e.wp];
-        if(!wp){state.lives--;e.leaked=true;flashDanger();continue;}
+        if(!wp){e.leaked=true;continue;}  // FIX: was "state.lives--" (undefined var)
         const dx=wp.x-e.x,dy=wp.y-e.y,d=Math.hypot(dx,dy);
         const eff=e.speed*(S.elapsed<e.slowUntil?e.slowFactor:1);
         const mv=eff*dt;
@@ -515,7 +568,13 @@
       for(const e of leaked)S.lives--;
       if(leaked.length)flashDanger();
       S.enemies=S.enemies.filter(e=>!e.dead&&!e.leaked);
-      if(S.lives<=0&&!S.over){S.lives=0;S.over=true;showGameOver();updateHud();}
+      if(S.lives<=0&&!S.over){
+        S.lives=0;S.over=true;
+        // Save result on game over too (can=0)
+        S.result=saveResult(currentLevel.id,0,S.score);
+        showGameOver();
+        updateHud();
+      }
 
       // towers shoot
       for(const t of S.towers){
@@ -565,7 +624,6 @@
 // ══════════════════════════════════════════
     function drawBg(){
       ctx.fillStyle='#d8e6ee';ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
-      // subtle grid
       ctx.strokeStyle='rgba(60,90,110,0.07)';ctx.lineWidth=1;
       for(let c=0;c<=COLS;c++){ctx.beginPath();ctx.moveTo(c*CELL,0);ctx.lineTo(c*CELL,CANVAS_H);ctx.stroke();}
       for(let r=0;r<=ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*CELL);ctx.lineTo(CANVAS_W,r*CELL);ctx.stroke();}
@@ -751,6 +809,39 @@
     }
 
 // ══════════════════════════════════════════
+// RESULT BOX BUILDER
+// ══════════════════════════════════════════
+    function buildResultHTML(result, lives, score, won){
+      const rows=[];
+
+      // Can (sadece kazanınca göster)
+      if(won){
+        const livesRecord = result.isNewLivesRecord;
+        rows.push(`<div class="result-row">
+          <span class="rlabel">♥ Kalan Can</span>
+          <span class="rval ${livesRecord?'new-record':''}">${lives}/20${livesRecord?' ★ Rekor!':' (en iyi: '+result.record.bestLives+')'}</span>
+        </div>`);
+      }
+
+      // Skor
+      const scoreRecord = result.isNewScoreRecord;
+      rows.push(`<div class="result-row">
+        <span class="rlabel">⚔ Skor</span>
+        <span class="rval ${scoreRecord?'new-record':''}">${score.toLocaleString()}${scoreRecord?' ★ Rekor!':' (en iyi: '+result.record.bestScore.toLocaleString()+')'}</span>
+      </div>`);
+
+      // Kaç kez tamamlandı
+      if(won){
+        rows.push(`<div class="result-row">
+          <span class="rlabel">🏆 Toplam Zafer</span>
+          <span class="rval">${result.record.clears}. tamamlama</span>
+        </div>`);
+      }
+
+      return rows.join('');
+    }
+
+// ══════════════════════════════════════════
 // SCREEN TRANSITIONS
 // ══════════════════════════════════════════
     function showMap(){
@@ -781,16 +872,17 @@
     function showLevelComplete(){
       const next=LEVELS.find(l=>l.id===currentLevel.id+1);
       $('lcMsg').textContent=next
-              ?`${currentLevel.name} secured! "${next.name}" is now unlocked.`
-              :`All fronts secured. Frosthold stands eternal.`;
-      $('lcScore').textContent=S.score;
-      $('lcNextBtn').disabled=!next;
+        ?`${currentLevel.name} güvende! "${next.name}" açıldı.`
+        :`Tüm cepheler korundu. Frosthold sonsuza dek ayakta!`;
+      $('lcScore').textContent=S.score.toLocaleString();
+      $('lcResultBox').innerHTML=S.result?buildResultHTML(S.result,S.lives,S.score,true):'';
       $('lcNextBtn').style.display=next?'':'none';
       $('levelCompleteOverlay').style.display='flex';
     }
     function showGameOver(){
-      $('goMsg').textContent=`The line broke at wave ${S.wave}. ${currentLevel.name} has fallen.`;
-      $('goScore').textContent=S.score;
+      $('goMsg').textContent=`${S.wave}. dalgada hat kırıldı. ${currentLevel.name} düştü.`;
+      $('goScore').textContent=S.score.toLocaleString();
+      $('goResultBox').innerHTML=S.result?buildResultHTML(S.result,0,S.score,false):'';
       $('gameOverOverlay').style.display='flex';
     }
     function hideOverlays(){
@@ -810,7 +902,7 @@
       const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
       const sw=Math.max(2.5,scX*0.55);
       const entry=pts[0],exit=pts[pts.length-1];
-      return`<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" style="border-radius:4px;display:block;background:#c8d9e0">
+      return`<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" style="border-radius:4px;display:block;background:#c8d9e0;margin-bottom:10px">
     <path d="${d}" fill="none" stroke="#b4a478" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="${entry[0]}" cy="${entry[1]}" r="${sw}" fill="#3f7a4f"/>
     <circle cx="${exit[0]}" cy="${exit[1]}" r="${sw}" fill="#c5572b"/>
@@ -831,21 +923,35 @@
         node.className='chain-node';
         const isUnlocked=unlocked.includes(lv.id);
         const stars='★'.repeat(lv.stars)+'☆'.repeat(4-lv.stars);
+
+        // Best record for this level
+        const best=getBest(lv.id);
+        let bestHTML='';
+        if(best&&best.clears>0){
+          bestHTML=`<div class="card-best">♥ ${best.bestLives}/20 &nbsp;·&nbsp; ⚔ ${best.bestScore.toLocaleString()}</div>`;
+        } else {
+          bestHTML=`<div class="card-best"></div>`;
+        }
+
         const card=document.createElement('div');
         card.className='level-card'+(isUnlocked?'':' locked');
         card.innerHTML=`
-      <div class="card-header">
-        <span class="card-num">LEVEL ${lv.id}</span>
-        <span class="card-stars">${stars}</span>
-      </div>
-      <div class="card-name">${lv.name}</div>
-      <div class="card-sub">${lv.sub}</div>
-      ${isUnlocked?miniPathSVG(lv.path,186,58):'<div class="card-mini" style="background:#b8a888;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#7a6a50;font-size:10px">LOCKED</div>'}
-      ${isUnlocked
-                ?`<button class="card-btn">Play →</button>`
-                :`<div class="card-lock">🔒</div>`
-        }
-    `;
+          <div class="card-header">
+            <span class="card-num">LEVEL ${lv.id}</span>
+            <span class="card-stars">${stars}</span>
+          </div>
+          <div class="card-name">${lv.name}</div>
+          <div class="card-sub">${lv.sub}</div>
+          ${bestHTML}
+          ${isUnlocked
+            ? miniPathSVG(lv.path,186,58)
+            : '<div class="card-mini" style="background:#b8a888;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#7a6a50;font-size:10px;margin-bottom:10px">LOCKED</div>'
+          }
+          ${isUnlocked
+            ?`<button class="card-btn">Play →</button>`
+            :`<div class="card-lock">🔒</div>`
+          }
+        `;
         if(isUnlocked){
           card.querySelector('.card-btn').addEventListener('click',()=>startLevel(lv));
         }
@@ -863,8 +969,8 @@
         const card=document.createElement('div');
         card.className='tower-card';card.dataset.type=def.key;
         card.innerHTML=`<div class="swatch" style="background:${def.color}"></div>
-      <div class="tcard-info"><div class="tname">${def.name}</div><div class="tdesc">${def.desc}</div></div>
-      <div class="tcard-cost">${def.cost}</div>`;
+          <div class="tcard-info"><div class="tname">${def.name}</div><div class="tdesc">${def.desc}</div></div>
+          <div class="tcard-cost">${def.cost}</div>`;
         card.addEventListener('click',()=>{
           if(!S||S.gold<def.cost)return;
           S.buildType=S.buildType===def.key?null:def.key;
