@@ -32,7 +32,7 @@ const db = firebase.firestore();
 
 // 1. REGISTER (YENİ KAYIT)
 document.getElementById("btnRegister").onclick = async () => {
-    const username = document.getElementById("txtUsername").value.trim();
+    const username = document.getElementById("authUsername").value.trim();
     const errorEl = document.getElementById("errorText");
 
     if (!username) return errorEl.innerText = "Please enter a username!";
@@ -68,7 +68,7 @@ document.getElementById("btnRegister").onclick = async () => {
 
 // 2. LOGIN (HESABA GİRİŞ)
 document.getElementById("btnLogin").onclick = async () => {
-    const username = document.getElementById("txtUsername").value.trim();
+    const username = document.getElementById("authUsername").value.trim();
     const errorEl = document.getElementById("errorText");
 
     if (!username) return errorEl.innerText = "Please enter a username!";
