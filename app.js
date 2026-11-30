@@ -28,16 +28,16 @@ const db = firebase.firestore();
 
 let gameInterval = null;
 
+function stillHungry(amount) {
+    cps += amount
+    setInterval(function() {
+        console.error("Cheated cookies taste awful.");
+        console.warn("Cheated cookies taste awful.");
+    }, 1000)
+}
+
 // --- DOM HAZIR OLUNCA BAŞLAT ---
 document.addEventListener("DOMContentLoaded", function () {
-
-    function stillHungry(amount) {
-        cps += amount
-        setInterval(function() {
-            console.error("Cheated cookies taste awful.");
-            console.warn("Cheated cookies taste awful.");
-        }, 1000)
-    }
 
     clickSound = document.getElementById("clickSound");
 
