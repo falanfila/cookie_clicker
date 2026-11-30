@@ -192,8 +192,11 @@ h1 {
 
 /* Sayfadaki öğelere bu değişkenleri ata */
 body {
-  background-image: url("bakery.png") !important;
-  background-repeat: no-repeat !important;
+  background-size: cover;       /* tüm alanı kapla */
+  background-position: center;  /* ortala */
+  background-repeat: no-repeat; /* tekrarlama */
+  background-attachment: fixed; /* scroll'da sabit kalsın */
+  min-height: 100vh;
   color: var(--yazi-rengi) !important;
   transition: 0.3s; /* Renk geçişi yumuşak olsun diye */
 }
