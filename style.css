@@ -192,6 +192,7 @@ h1 {
 
 /* Sayfadaki öğelere bu değişkenleri ata */
 body {
+  background-image: url('bakery.png');
   background-size: cover;       /* tüm alanı kapla */
   background-position: center;  /* ortala */
   background-repeat: no-repeat; /* tekrarlama */
