@@ -181,8 +181,8 @@ async function initGame() {
 function updateUI() {
     // Format: x.toLocaleString('en-US')
     document.getElementById("demo").innerHTML = x;
-    document.getElementById("cpsDisplay").innerHTML = cps;
-    document.getElementById("rankDisplay").innerHTML = rank;
+    document.getElementById("cps").innerHTML = cps;
+    document.getElementById("degree").innerHTML = rank;
     if (document.getElementById("degisken")) document.getElementById("degisken").innerHTML = x;
 }
 
