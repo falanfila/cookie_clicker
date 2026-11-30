@@ -227,7 +227,7 @@ body {
     width: 120px; 
     height: 120px; 
     padding: 10px;
-    background: var(--cookie-buton-bg);
+    background: transparent;
     background-size: cover; 
     cursor: pointer;
     user-select: none;
