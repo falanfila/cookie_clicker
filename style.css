@@ -4,7 +4,7 @@ h1 {
 
 /* Özelleştirilmiş Header Arka Planı (Koyu Modern Gri/Siyah) */
 .bg-custom {
-  background-color: #11141a stretch !important;
+  background-color: #11141a !important;
   padding: 15px 0;
   transition: all 0.3s ease;
 }
@@ -193,6 +193,7 @@ h1 {
 /* Sayfadaki öğelere bu değişkenleri ata */
 body {
   background-image: url("bakery.png") !important;
+  background-repeat: no-repeat !important;
   color: var(--yazi-rengi) !important;
   transition: 0.3s; /* Renk geçişi yumuşak olsun diye */
 }
