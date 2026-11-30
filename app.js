@@ -33,10 +33,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function stillHungry(amount) {
         cps += amount
-        setInterval (
-        console.error("Cheated cookies taste awful.")
-        console.warn("Cheated cookies taste awful.")
-        )
+        setInterval(function() {
+            console.error("Cheated cookies taste awful.");
+            console.warn("Cheated cookies taste awful.");
+        }, 1000)
     }
 
     clickSound = document.getElementById("clickSound");
