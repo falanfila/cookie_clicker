@@ -10,8 +10,8 @@ let playerName = "Anonymous Baker";
 let isGuest = false;
 
 // --- UPSTASH ---
-const REDIS_URL = "https://upstash.io";
-const REDIS_TOKEN = "AcsXAAIncDIyN2MzZTYyNDEwMzE0MDg4YmMyYjIwNDBjZWE1MjdiMXAyNTIwMjM";
+const REDIS_URL = "https://pleased-stinkbug-52622.upstash.io";
+const REDIS_TOKEN = "Ac2OAAIncDI0ZGVkODYxN2RkOGI0NmUyYTY0MGJlNGZlNjc0ZGUwN3AyNTI2MjI";
 
 // --- FIREBASE CONFIG ---
 const firebaseConfig = {
