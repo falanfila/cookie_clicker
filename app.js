@@ -150,6 +150,7 @@ document.addEventListener("DOMContentLoaded", function () {
         playSound();
         updateUI();
         saveGame();
+        saveScoreToGlobal()
     };
 
     // Oturumu kontrol et
@@ -177,6 +178,7 @@ async function initGame() {
         updateUI();
         rankControl1();
         saveGame();
+        saveScoreToGlobal()
     }, 1000);
 }
 
