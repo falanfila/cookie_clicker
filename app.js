@@ -330,26 +330,15 @@ function rankControl1() {
 
 // --- LIDERLIK TABLOSU ---
 async function saveScoreToGlobal() {
-    if (isGuest || !playerName || !userId) return;
+    if (isGuest || !playerName) return;
     const score = parseInt(x);
     if (isNaN(score)) return;
 
     try {
-        const getRes  = await fetch(`${REDIS_URL}/get/leaderboard`, {
-            headers: { Authorization: `Bearer ${REDIS_TOKEN}` }
-        });
-        const getData = await getRes.json();
-        let data = getData.result ? JSON.parse(getData.result) : [];
-
-        data = data.filter(item => item.name !== playerName);
-        data.push({ name: playerName, score });
-        data.sort((a, b) => b.score - a.score);
-        data = data.slice(0, 100);
-
-        await fetch(`${REDIS_URL}/set/leaderboard`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${REDIS_TOKEN}` },
-            body: JSON.stringify(data)
+        await db.collection("leaderboard").doc(playerName).set({
+            name: playerName,
+            score: score,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
     } catch (err) { console.error("Leaderboard error:", err); }
 }
