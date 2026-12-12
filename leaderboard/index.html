@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <title>Global Leaderboard</title>
-    <link rel="stylesheet" href="../style.css"> 
+    <link rel="stylesheet" href="../style.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body style="background: #1a1a1a; color: white; text-align: center; font-family: sans-serif;">
 
@@ -17,49 +19,52 @@
                 <th>Cookies</th>
             </tr>
         </thead>
-        <tbody id="leaderboardBody">
-            </tbody>
+        <tbody id="leaderboardBody"></tbody>
     </table>
     <br>
     <a href="/" style="color: #007bff;">← Back to Game</a>
 
     <script>
-        // Upstash Bilgileri (Oyun sayfasındakiyle aynı olmalı)
-        const REDIS_URL = "https://pleased-stinkbug-52622.upstash.io";
-        const REDIS_TOKEN = "Ac2OAAIncDI0ZGVkODYxN2RkOGI0NmUyYTY0MGJlNGZlNjc0ZGUwN3AyNTI2MjI";
+        const firebaseConfig = {
+            apiKey: "AIzaSyAJ6NQsE2Acb9sA5QNL-5EhQ0-Cy5Z5L_M",
+            authDomain: "cookie-123.firebaseapp.com",
+            projectId: "cookie-123",
+            storageBucket: "cookie-123.firebasestorage.app",
+            messagingSenderId: "862197405994",
+            appId: "1:862197405994:web:cccf9e57e4279ef4972653"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
 
         async function loadLeaderboard() {
+            const tableBody = document.getElementById('leaderboardBody');
             try {
-                // Veritabanından veriyi çek
-                const response = await fetch(`${REDIS_URL}/get/leaderboard`, {
-                    headers: { Authorization: `Bearer ${REDIS_TOKEN}` }
-                });
-                const result = await response.json();
-                
-                // Gelen veri metin formatındaysa JSON'a çevir, yoksa boş liste yap
-                const data = result.result ? JSON.parse(result.result) : [];
-                
-                const tableBody = document.getElementById('leaderboardBody');
-                
-                if (data.length === 0) {
+                const snap = await db.collection("cookie_saves")
+                    .orderBy("cookies", "desc")
+                    .limit(10)
+                    .get();
+
+                if (snap.empty) {
                     tableBody.innerHTML = "<tr><td colspan='3'>Henüz kimse kurabiye yapmamış!</td></tr>";
                     return;
                 }
 
-                tableBody.innerHTML = data.map((player, index) => `
-                    <tr style="border-bottom: 1px solid #333; height: 40px;">
-                        <td>${index + 1}</td>
-                        <td style="color: #007bff; font-weight: bold;">${player.name}</td>
-                        <td>${player.score.toLocaleString()}</td>
-                    </tr>
-                `).join('');
+                tableBody.innerHTML = snap.docs.map((doc, index) => {
+                    const player = doc.data();
+                    return `
+                        <tr style="border-bottom: 1px solid #333; height: 40px;">
+                            <td>${index + 1}</td>
+                            <td style="color: #007bff; font-weight: bold;">${player.player_name}</td>
+                            <td>${(player.cookies || 0).toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
             } catch (err) {
                 console.error("Tablo yüklenemedi:", err);
-                document.getElementById('leaderboardBody').innerHTML = "<tr><td colspan='3'>Veritabanı hatası!</td></tr>";
+                tableBody.innerHTML = "<tr><td colspan='3'>Veritabanı hatası!</td></tr>";
             }
         }
 
-        // Sayfa açılınca yükle
         loadLeaderboard();
     </script>
 </body>
