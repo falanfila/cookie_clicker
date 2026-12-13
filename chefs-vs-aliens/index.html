@@ -2,18 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Chefs vs Aliens</title>
+<meta name="claude:search" content="Chefs vs Aliens, a tower-defense game styled as a kitchen battling an alien invasion. Place chefs, peppers, ice cream, pumpkin bombs, pots and telescopes on a 5-lane grid to stop waves of aliens using sun currency; right-click a placed unit to sell it back for a partial refund. Difficulty rises smoothly wave by wave, and each lane has a one-time rocket that wipes out any aliens in it. Resembles Plants vs Zombies.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
-body{background:#111;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px;font-family:system-ui,sans-serif;}
-#gw{width:740px;background:linear-gradient(180deg,#1a0a2e 0%,#16213e 35%,#1a3a1a 65%,#2d5a27 100%);border-radius:12px;overflow:hidden;user-select:none;}
-#ui{display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(0,0,0,0.55);border-bottom:1px solid rgba(255,255,255,0.1);}
+:root{color-scheme: dark;}
+body{background:#111;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px;padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));font-family:system-ui,sans-serif;}
+#gw{width:740px;max-width:100%;background:linear-gradient(180deg,#1a0a2e 0%,#16213e 35%,#1a3a1a 65%,#2d5a27 100%);border-radius:12px;overflow:hidden;user-select:none;}
+#ui{display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(0,0,0,0.55);border-bottom:1px solid rgba(255,255,255,0.1);flex-wrap:wrap;}
 #suns{display:flex;align-items:center;gap:6px;background:rgba(255,200,0,0.18);border:1px solid rgba(255,200,0,0.4);border-radius:20px;padding:4px 12px;color:#ffd700;font-size:15px;font-weight:600;}
 #winfo{color:rgba(255,255,255,0.65);font-size:13px;}
 #lvlbadge{background:rgba(120,80,220,0.25);border:1px solid rgba(160,120,255,0.4);border-radius:20px;padding:3px 11px;color:#c8a8ff;font-size:13px;font-weight:600;}
 #lives{margin-left:auto;display:flex;gap:3px;font-size:18px;}
-#shop{display:flex;gap:7px;padding:7px 14px;background:rgba(0,0,0,0.4);border-bottom:1px solid rgba(255,255,255,0.07);}
+#shop{display:flex;gap:7px;padding:7px 14px;background:rgba(0,0,0,0.4);border-bottom:1px solid rgba(255,255,255,0.07);flex-wrap:wrap;}
 .sc{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.15);border-radius:8px;padding:5px 9px;cursor:pointer;min-width:62px;transition:all .15s;}
 .sc:hover{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);}
 .sc.sel{border-color:#ffd700;background:rgba(255,215,0,0.15);}
@@ -29,6 +31,7 @@ body{background:#111;display:flex;justify-content:center;align-items:flex-start;
 .cell{flex:1;height:74px;border:1px solid rgba(255,255,255,0.07);border-radius:4px;cursor:pointer;position:relative;transition:background .12s;background:rgba(255,255,255,0.02);}
 .cell:nth-child(odd){background:rgba(0,0,0,0.1);}
 .cell:hover{background:rgba(255,255,255,0.12)!important;}
+.cell.occupied:hover{background:rgba(255,80,80,0.22)!important;}
 .dunit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;pointer-events:none;z-index:2;}
 .dhp{position:absolute;bottom:4px;left:4px;right:4px;height:3px;background:rgba(255,255,255,0.1);border-radius:2px;z-index:3;}
 .dhp-fill{height:100%;background:#22dd66;border-radius:2px;transition:width .25s;}
@@ -42,10 +45,10 @@ body{background:#111;display:flex;justify-content:center;align-items:flex-start;
 @keyframes pop{to{opacity:0;transform:translateY(-20px)}}
 .boom{position:absolute;z-index:28;font-size:28px;pointer-events:none;animation:boom .5s ease-out forwards;}
 @keyframes boom{0%{transform:scale(0.5);opacity:1}100%{transform:scale(2.5);opacity:0}}
-#sbar{display:flex;gap:16px;padding:5px 14px;background:rgba(0,0,0,0.35);}
+#sbar{display:flex;gap:16px;padding:5px 14px;background:rgba(0,0,0,0.35);flex-wrap:wrap;}
 #sbar span{color:rgba(255,255,255,0.65);font-size:13px;}
 .sv{color:#ffd700;font-weight:600;}
-#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,5,25,0.94);border:1px solid rgba(255,255,255,0.22);border-radius:14px;padding:24px 34px;text-align:center;z-index:100;min-width:250px;display:none;}
+#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,5,25,0.94);border:1px solid rgba(255,255,255,0.22);border-radius:14px;padding:24px 34px;text-align:center;z-index:100;min-width:250px;display:none;max-width:90%;}
 #msg h2{color:#fff;font-size:20px;margin-bottom:8px;}
 #msg p{color:rgba(255,255,255,0.65);font-size:13px;margin-bottom:14px;line-height:1.5;}
 #msg button{background:#3aaa50;color:#fff;border:none;border-radius:8px;padding:9px 24px;font-size:14px;cursor:pointer;}
@@ -66,7 +69,7 @@ body{background:#111;display:flex;justify-content:center;align-items:flex-start;
     <span>Score: <span class="sv" id="scv">0</span></span>
     <span>Wave: <span class="sv" id="wv">0</span>/10</span>
     <span>Best: <span class="sv" id="bestv">—</span></span>
-    <span style="color:rgba(255,255,255,0.3);font-size:11px;">Collect ☀️ → pick a chef → click a cell</span>
+    <span style="color:rgba(255,255,255,0.3);font-size:11px;">Collect ☀️ → pick a chef → click a cell · right-click a unit to sell it</span>
   </div>
   <div id="msg"><h2 id="mt"></h2><p id="mb"></p><button id="mbtn"></button></div>
 </div>
@@ -74,6 +77,8 @@ body{background:#111;display:flex;justify-content:center;align-items:flex-start;
 const ROWS=5,COLS=9,CELL_H=74,ROCKET_W=30,LBL_W=30;
 const CELL_OFFSET=ROCKET_W+LBL_W; // total left offset before cells
 const ROW_LABELS=['🌿','🌾','🌿','🌾','🌿'];
+const SUN_CAP=1000;
+const SELL_REFUND=0.5; // fraction of cost refunded when selling a unit
 
 const DEFS=[
   {id:'cook',name:'Chef',icon:'👨‍🍳',cost:50,hp:200,dmg:20,rate:1500},
@@ -107,13 +112,20 @@ const WAVE_PATTERNS=[
   [{r:0,t:2},{r:1,t:2},{r:2,t:2},{r:3,t:2},{r:4,t:2}],
 ];
 
-function getAliens(level){
-  const mult=1+0.25*(level-1);
+// Continuous difficulty curve: "progress" counts every wave ever cleared/started
+// across the whole run, not just within the current level, so the game keeps
+// getting harder wave over wave instead of only jumping at level boundaries.
+function getProgress(){ return (level-1)*10 + wave; }
+
+function getAliens(progress){
+  const hpMult=1+0.14*progress;
+  const dmgMult=1+0.09*progress;
+  const spdMult=Math.min(1+0.05*progress,2.2);
   return BASE_ALIENS.map(a=>({
     ...a,
-    hp:Math.round(a.hp*mult),
-    spd:Math.min(a.spd*(1+0.1*(level-1)),1.2),
-    dmg:Math.round(a.dmg*(1+0.15*(level-1)))
+    hp:Math.round(a.hp*hpMult),
+    spd:Math.min(a.spd*spdMult,1.6),
+    dmg:Math.round(a.dmg*dmgMult)
   }));
 }
 
@@ -178,6 +190,7 @@ function buildGrid(){
       const cell=document.createElement('div');cell.className='cell';
       cell.setAttribute('data-r',r);cell.setAttribute('data-c',c);
       cell.addEventListener('click',handleCellClick);
+      cell.addEventListener('contextmenu',handleCellRemove);
       strip.appendChild(cell);
     }
     arena.appendChild(strip);
@@ -197,10 +210,28 @@ function handleCellClick(e){
   updateSun();updateShop();
 }
 
+// Right-click a placed unit to sell it back for a partial refund and free the cell
+function handleCellRemove(e){
+  e.preventDefault();
+  if(over)return;
+  const r=parseInt(e.currentTarget.getAttribute('data-r'));
+  const c=parseInt(e.currentTarget.getAttribute('data-c'));
+  const d=grid[r][c];
+  if(!d)return;
+  const refund=Math.round(d.cost*SELL_REFUND);
+  sun=Math.min(SUN_CAP,sun+refund);
+  grid[r][c]=null;
+  renderCell(r,c,e.currentTarget);
+  showPop(r,c,'+'+refund+' ☀️','#ffd700');
+  updateSun();updateShop();
+}
+
 function renderCell(r,c,cellEl){
   const cell=cellEl||findCell(r,c);if(!cell)return;
   cell.innerHTML='';
-  const d=grid[r][c];if(!d)return;
+  const d=grid[r][c];
+  cell.classList.toggle('occupied',!!d);
+  if(!d)return;
   const u=document.createElement('div');u.className='dunit';u.textContent=d.icon;
   const hw=document.createElement('div');hw.className='dhp';
   const hf=document.createElement('div');hf.className='dhp-fill';hf.style.width='100%';
@@ -351,7 +382,7 @@ function tick(){
         // Reset rockets
         rockets=Array(ROWS).fill(true);
         for(let r=0;r<ROWS;r++){const rs=document.getElementById('rs'+r);if(rs)rs.classList.remove('used');}
-        showMsg(`Level ${level}! 🚀`,`Difficulty increased! HP +25%, Speed +10%, Damage +15%\nRockets refilled. Good luck!`,'Continue',()=>{hideMsg();setTimeout(spawnWave,1500);});
+        showMsg(`Level ${level}! 🚀`,`The invasion is getting serious — aliens hit harder, move faster, and come in bigger groups now.\nRockets refilled. Good luck!`,'Continue',()=>{hideMsg();setTimeout(spawnWave,1500);});
       },2000);
     } else {
       document.getElementById('winfo').textContent='Get ready...';
@@ -451,7 +482,7 @@ function dropSun(){
   const y=15+Math.random()*210;
   const el=document.createElement('div');el.className='sdrop';
   el.textContent='☀️';el.style.cssText=`left:${x}px;top:${y}px;`;
-  el.onclick=()=>{sun=Math.min(999,sun+25);updateSun();updateShop();el.remove();};
+  el.onclick=()=>{sun=Math.min(SUN_CAP,sun+25);updateSun();updateShop();el.remove();};
   arena.appendChild(el);setTimeout(()=>{if(el.parentNode)el.remove();},6000);
 }
 
@@ -460,19 +491,22 @@ function spawnWave(){
   wave++;updateHUD();
   document.getElementById('winfo').textContent=`Wave ${wave}/10`;
   spawning=true;
-  const ALIENS=getAliens(level);
+  const progress=getProgress();
+  const ALIENS=getAliens(progress);
   const pi=((wave-1)%WAVE_PATTERNS.length);
   let enemies=[...WAVE_PATTERNS[pi]];
-  // Extra enemies per level
-  const extras=Math.floor((level-1)*1.5);
+  // More enemies the further the run has gone — scales continuously, not just per level
+  const extras=Math.floor(progress*0.6);
   for(let i=0;i<extras;i++){
-    enemies.push({r:Math.floor(Math.random()*5),t:Math.min(3,Math.floor(Math.random()*(1+Math.floor(level/2))))});
+    enemies.push({r:Math.floor(Math.random()*5),t:Math.min(3,Math.floor(Math.random()*(1+Math.floor(progress/4))))});
   }
   let i=0;
+  // Spawns arrive faster as progress increases, capped so it never becomes unplayably instant
+  const baseDelay=Math.max(160,650-progress*22);
   function next(){
     if(i>=enemies.length||over){spawning=false;return;}
     const e=enemies[i++];spawnAlien(e.r,ALIENS[e.t]);
-    setTimeout(next,Math.max(300,700-level*30)+Math.random()*400);
+    setTimeout(next,baseDelay+Math.random()*350);
   }
   next();
 }
@@ -518,7 +552,7 @@ function startGame(){
 // Boot
 initState();buildShop();buildGrid();updateSun();updateLives();updateHUD();updateBestDisplay();
 showMsg('Chefs vs Aliens 👽🍳',
-  'Aliens are invading the kitchen!\nPlace chefs to stop them. Collect ☀️ for coins.\n🚀 Rockets wipe the whole lane — use them wisely!',
+  'Aliens are invading the kitchen!\nPlace chefs to stop them. Collect ☀️ for coins (right-click a unit to sell it back).\n🚀 Rockets wipe the whole lane — use them wisely! The invasion gets harder every wave.',
   "Let's Go!",startGame);
 </script>
 </body>
