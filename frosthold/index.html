@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>Frosthold</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="claude:search" content="Frosthold, a medieval-fantasy tower defense game across four winter levels. Build six kinds of towers (Archer, Mage, Bomb, Ballista, Frost, Catapult) along a snowy path to stop goblins, wolves, trolls and frost giants over 20 waves per level, tracking gold, lives, wave, and score with saved best records. Includes a built-in how-to-play tutorial screen explaining the HUD, towers and enemies. Resembles Kingdom Rush or Bloons TD.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -11,22 +12,49 @@
       --panel:#ece1c8; --panel-edge:#a9854f; --text:#2b2014; --dim:#7d6e54;
       --gold:#c9a13b; --mage:#7c6fd1; --archer:#5d7a3f; --bomb:#c5572b;
       --danger:#a23c44; --success:#3f7a4f; --info:#3f7fa0;
+      color-scheme:dark;
     }
     *{box-sizing:border-box;margin:0;padding:0;}
     html,body{height:100%;overflow:hidden;font-family:'Spectral',serif;color:var(--text);}
     body{background:radial-gradient(ellipse at top,#3c2d20,#221810);}
 
+    /* ── INTRO / HOW-TO SCREEN ── */
+    #introScreen{position:fixed;inset:0;z-index:110;display:none;align-items:center;justify-content:center;
+      background:rgba(10,7,4,.82);padding:24px;overflow:auto;}
+    .intro-box{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;
+      padding:28px 34px;max-width:620px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.5);
+      max-height:86vh;overflow-y:auto;}
+    .intro-box h2{font-family:'Cinzel',serif;font-size:22px;margin-bottom:4px;letter-spacing:1px;}
+    .intro-sub{font-size:12px;color:var(--dim);font-style:italic;margin-bottom:16px;}
+    .intro-section{margin-bottom:14px;}
+    .intro-section h3{font-family:'Cinzel',serif;font-size:12.5px;letter-spacing:.5px;color:var(--dim);
+      text-transform:uppercase;margin-bottom:7px;}
+    .intro-hud-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+    .intro-hud-item{background:#dccf9f;border-radius:4px;padding:7px 9px;font-size:11.5px;border:1px solid #c2ab74;}
+    .intro-hud-item b{font-family:'Cinzel',serif;}
+    .intro-tower-row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid rgba(169,133,79,.25);}
+    .intro-tower-row:last-child{border-bottom:none;}
+    .intro-tower-row .swatch{width:20px;height:20px;flex:0 0 auto;border-radius:50%;border:2px solid rgba(0,0,0,.25);}
+    .intro-tower-row .itname{font-size:12.5px;font-weight:700;font-family:'Cinzel',serif;min-width:88px;}
+    .intro-tower-row .itdesc{font-size:11px;color:var(--dim);flex:1;}
+    .intro-enemy-row{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:11.5px;color:var(--dim);}
+    .intro-enemy-row .edot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+    .intro-tips li{font-size:12px;color:var(--dim);margin-left:16px;margin-bottom:3px;}
+    .howto-link{background:transparent;border:1px solid var(--panel-edge);color:#c9b68a;
+      padding:5px 14px;font-size:11px;margin-top:2px;}
+    .howto-link:hover{color:#2b2014;background:var(--gold);}
+
     /* ── MAP SCREEN ── */
     #mapScreen{
       position:fixed;inset:0;z-index:100;
       background:radial-gradient(ellipse at 30% 40%,#3a2e1a,#1a1208);
-      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
       padding:24px;
     }
     .map-title{font-family:'Cinzel',serif;font-size:38px;letter-spacing:4px;color:#e8d4a0;
       text-shadow:0 2px 12px rgba(0,0,0,0.6);}
     .map-sub{font-size:14px;color:#8a7550;font-style:italic;letter-spacing:1px;margin-top:-10px;}
-    .level-chain{display:flex;align-items:center;gap:0;}
+    .level-chain{display:flex;align-items:center;gap:0;margin-top:8px;}
     .chain-node{display:flex;flex-direction:column;align-items:center;gap:8px;width:210px;}
     .chain-arrow{color:#5a4820;font-size:26px;margin:0 -4px;flex-shrink:0;margin-top:-24px;}
     .level-card{
@@ -154,10 +182,51 @@
 </head>
 <body>
 
+<!-- INTRO / HOW-TO-PLAY SCREEN -->
+<div id="introScreen">
+  <div class="intro-box">
+    <h2>How Frosthold Works</h2>
+    <div class="intro-sub">Defend the pass — don't let anything reach the end of the path.</div>
+
+    <div class="intro-section">
+      <h3>The Garrison (top bar)</h3>
+      <div class="intro-hud-grid">
+        <div class="intro-hud-item"><b>💰 Gold</b> — earned from kills and cleared waves. Spend it on towers.</div>
+        <div class="intro-hud-item"><b>♥ Lives</b> — lose one each time an enemy reaches the end. Hit 0 and the level is lost.</div>
+        <div class="intro-hud-item"><b>🌊 Wave</b> — 20 waves per level, each tougher than the last.</div>
+        <div class="intro-hud-item"><b>⚔ Score</b> — your overall run, tracked as a personal best per level.</div>
+      </div>
+    </div>
+
+    <div class="intro-section">
+      <h3>Towers — click an empty tile to build, click a built tower to upgrade or sell</h3>
+      <div id="introTowers"></div>
+    </div>
+
+    <div class="intro-section">
+      <h3>Enemies</h3>
+      <div id="introEnemies"></div>
+    </div>
+
+    <div class="intro-section">
+      <h3>Tips</h3>
+      <ul class="intro-tips">
+        <li>Waves don't start on their own — press ▶ Start Wave when you're ready.</li>
+        <li>Press Esc to cancel placing a tower.</li>
+        <li>2× Speed skips through easy waves faster.</li>
+        <li>Slowing towers (Mage, Frost) make everything else hit more often — pair them with high-damage towers.</li>
+      </ul>
+    </div>
+
+    <button class="wide" id="introContinueBtn" style="margin-top:14px">Enter the Battlefield →</button>
+  </div>
+</div>
+
 <!-- MAP SCREEN -->
 <div id="mapScreen">
   <div class="map-title">FROSTHOLD</div>
   <div class="map-sub">Choose your battlefield</div>
+  <button class="howto-link" id="howtoMapBtn">❓ How to Play</button>
   <div class="level-chain" id="levelChain"></div>
 </div>
 
@@ -213,6 +282,7 @@
         </div>
         <button class="wide" id="nextWaveBtn">▶ Start Wave</button>
         <div id="waveBanner">Wave <b id="upcomingWave">1</b> of 20</div>
+        <button class="map-btn" id="howtoGameBtn">❓ How to Play</button>
         <button class="map-btn" id="toMapBtn">⛺ Map</button>
       </div>
     </div>
@@ -273,9 +343,12 @@
     ];
 
     const TOWER_TYPES={
-      archer:{key:'archer',name:'Archer Tower',cost:60, damage:14,range:140,fireRate:480, splash:0, color:'#5d7a3f',desc:'Fast arrows, reliable range'},
-      mage:  {key:'mage',  name:'Mage Tower',  cost:100,damage:18,range:120,fireRate:720, splash:0, color:'#7c6fd1',desc:'Frost bolt — slows on hit',slow:{factor:0.45,duration:1.8}},
-      bomb:  {key:'bomb',  name:'Bomb Tower',  cost:130,damage:50,range:115,fireRate:1400,splash:65,color:'#c5572b',desc:'Explosive area damage'}
+      archer:  {key:'archer',  name:'Archer Tower',  cost:60, damage:14,range:140,fireRate:480, splash:0, color:'#5d7a3f',desc:'Fast arrows, reliable range',projSpeed:500},
+      mage:    {key:'mage',    name:'Mage Tower',    cost:100,damage:18,range:120,fireRate:720, splash:0, color:'#7c6fd1',desc:'Frost bolt — slows on hit',slow:{factor:0.45,duration:1.8},projSpeed:310},
+      bomb:    {key:'bomb',    name:'Bomb Tower',    cost:130,damage:50,range:115,fireRate:1400,splash:65,color:'#c5572b',desc:'Explosive area damage',projSpeed:210},
+      ballista:{key:'ballista',name:'Ballista',      cost:170,damage:95,range:210,fireRate:1900,splash:0, color:'#4a4a52',desc:'Heavy bolt, huge single-target damage',projSpeed:680},
+      frost:   {key:'frost',   name:'Frost Tower',   cost:85, damage:6, range:115,fireRate:600, splash:0, color:'#8fd4ec',desc:'Weak hits, but chills enemies hard',slow:{factor:0.28,duration:2.6},projSpeed:260},
+      catapult:{key:'catapult',name:'Catapult',      cost:190,damage:65,range:170,fireRate:1700,splash:95,color:'#8a6a40',desc:'Long-range stone, wide blast radius',projSpeed:190}
     };
 
     const ENEMY_TYPES={
@@ -469,7 +542,7 @@
       const t={id:Math.random().toString(36).slice(2),type,c,r,
         x:c*CELL+CELL/2,y:r*CELL+CELL/2,level:1,
         damage:def.damage,range:def.range,fireRate:def.fireRate,
-        splash:def.splash,color:def.color,slow:def.slow,cooldown:0,invested:def.cost};
+        splash:def.splash,color:def.color,slow:def.slow,projSpeed:def.projSpeed,cooldown:0,invested:def.cost};
       S.towers.push(t);S.occupied.set(cellKey(c,r),t);
       return true;
     }
@@ -585,7 +658,7 @@
         t.cooldown=t.fireRate;
         S.projectiles.push({
           x:t.x,y:t.y,target,damage:t.damage,splash:t.splash,color:t.color,slow:t.slow,
-          speed:t.type==='archer'?500:t.type==='mage'?310:210
+          speed:t.projSpeed||210
         });
       }
 
@@ -667,6 +740,27 @@
         ctx.strokeStyle='#c5572b';ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(0,-7*s);ctx.lineTo(4*s,-13*s);ctx.stroke();
         ctx.fillStyle='#ffb14a';ctx.beginPath();ctx.arc(4*s,-13*s,2.5*s,0,Math.PI*2);ctx.fill();
+      } else if(t.type==='ballista'){
+        ctx.fillStyle='#3a3a40';ctx.fillRect(-9*s,1*s,18*s,6*s);
+        ctx.strokeStyle='#5a5a62';ctx.lineWidth=3*s;
+        ctx.beginPath();ctx.moveTo(-11*s,-3*s);ctx.lineTo(11*s,-3*s);ctx.stroke();
+        ctx.strokeStyle='#cfcfd6';ctx.lineWidth=2*s;
+        ctx.beginPath();ctx.moveTo(0,-3*s);ctx.lineTo(0,-15*s);ctx.stroke();
+        ctx.fillStyle='#cfcfd6';
+        ctx.beginPath();ctx.moveTo(0,-15*s);ctx.lineTo(-2.5*s,-10*s);ctx.lineTo(2.5*s,-10*s);ctx.closePath();ctx.fill();
+      } else if(t.type==='frost'){
+        ctx.strokeStyle='#bfe6f5';ctx.lineWidth=2*s;
+        for(let i=0;i<3;i++){
+          ctx.save();ctx.rotate(i*Math.PI/3);
+          ctx.beginPath();ctx.moveTo(0,-11*s);ctx.lineTo(0,11*s);ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle='#eaf8ff';ctx.beginPath();ctx.arc(0,0,4*s,0,Math.PI*2);ctx.fill();
+      } else if(t.type==='catapult'){
+        ctx.fillStyle='#6b4a2e';ctx.fillRect(-9*s,1*s,18*s,6*s);
+        ctx.strokeStyle='#4a3420';ctx.lineWidth=3*s;
+        ctx.beginPath();ctx.moveTo(-3*s,2*s);ctx.lineTo(6*s,-13*s);ctx.stroke();
+        ctx.fillStyle='#9c7c4e';ctx.beginPath();ctx.arc(6*s,-13*s,3.2*s,0,Math.PI*2);ctx.fill();
       }
       if(t.level>1){
         const r2=Math.round(CELL*0.15);
@@ -840,6 +934,43 @@
 
       return rows.join('');
     }
+
+// ══════════════════════════════════════════
+// INTRO / HOW-TO-PLAY
+// ══════════════════════════════════════════
+    const ENEMY_BLURBS={
+      Goblin:'balanced, the backbone of every wave',
+      Wolf:'fast but fragile — can outrun slow towers',
+      Troll:'tanky and slow, soaks up a lot of damage',
+      'Frost Giant':'massive HP, a real late-game threat'
+    };
+
+    function buildIntroContent(){
+      $('introTowers').innerHTML = Object.values(TOWER_TYPES).map(d=>`
+        <div class="intro-tower-row">
+          <div class="swatch" style="background:${d.color}"></div>
+          <span class="itname">${d.name}</span>
+          <span class="itdesc">${d.desc} · cost ${d.cost} · dmg ${d.damage}${d.splash?' · splash':''}${d.slow?' · slows':''}</span>
+        </div>`).join('');
+
+      $('introEnemies').innerHTML = Object.values(ENEMY_TYPES).map(e=>`
+        <div class="intro-enemy-row">
+          <div class="edot" style="background:${e.color}"></div>
+          <span><b>${e.name}</b> — ${ENEMY_BLURBS[e.name]||''}</span>
+        </div>`).join('');
+    }
+
+    let introBooting = true;
+    function openHowTo(){
+      $('introContinueBtn').textContent='Close';
+      $('introScreen').style.display='flex';
+    }
+    $('introContinueBtn').addEventListener('click', ()=>{
+      $('introScreen').style.display='none';
+      introBooting=false;
+    });
+    $('howtoMapBtn').addEventListener('click', openHowTo);
+    $('howtoGameBtn').addEventListener('click', openHowTo);
 
 // ══════════════════════════════════════════
 // SCREEN TRANSITIONS
@@ -1054,6 +1185,8 @@
 // INIT
 // ══════════════════════════════════════════
     showMap();
+    buildIntroContent();
+    $('introScreen').style.display='flex';
     requestAnimationFrame(loop);
 
   })();
