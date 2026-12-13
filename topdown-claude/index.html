@@ -34,7 +34,7 @@ canvas{display:block;width:100%;height:100%;background:#111;touch-action:none;}
 .shop-card .desc{font-size:.66rem;color:#999;line-height:1.35;}
 #waveAnn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(1.4rem,4vw,2rem);color:#f0c040;font-weight:bold;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 0 20px rgba(240,192,64,.55);white-space:nowrap;}
 .hidden{display:none!important;}
-#joyBase{position:absolute;width:108px;height:108px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);touch-action:none;}
+#joyBase{position:absolute;width:108px;height:108px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);touch-action:none;pointer-events:none;}
 #joyKnob{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(240,192,64,.55);border:2px solid rgba(240,192,64,.8);left:30px;top:30px;pointer-events:none;}
 #mobileHint{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:.65rem;color:#888;pointer-events:none;}
 @media (hover:hover) and (pointer:fine){ #mobileHint{display:none;} }
@@ -92,8 +92,12 @@ let joyActive = false, joyId = null, joyCenter = {x:0,y:0};
 const JOY_R = 54;
 
 function joyStart(e){
+  // Only hijack the touch into a joystick during active gameplay, and never
+  // when the touch starts on a real UI control (shop cards, start button,
+  // overlays) — otherwise taps on those can't register as clicks.
+  if (!game || !game.running) return;
+  if (e.target && e.target.closest && e.target.closest('#shopOverlay, #overlay, button, .shop-card')) return;
   const t = e.changedTouches ? e.changedTouches[0] : e;
-  if (t.clientX > W * 0.6) return; // only left half starts the joystick
   joyActive = true;
   joyId = e.changedTouches ? t.identifier : 'mouse';
   const rect = wrapper.getBoundingClientRect();
